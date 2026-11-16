@@ -1,0 +1,133 @@
+services:
+
+  namenode:
+    image: hadoop:3.5.0-java17
+    container_name: namenode
+    hostname: namenode
+    user: hadoop
+    volumes:
+      - ./config:/opt/hadoop/etc/hadoop:ro
+      - ./data/namenode:/data/namenode
+    ports:
+      - "9870:9870"
+      - "8020:8020"
+    command:
+      - bash
+      - -c
+      - |
+        if [ ! -f /data/namenode/current/VERSION ]; then
+          echo "Formatant NameNode..."
+          hdfs namenode -format -force -nonInteractive
+        fi
+        exec hdfs namenode
+
+  resourcemanager:
+    image: hadoop:3.5.0-java17
+    container_name: resourcemanager
+    hostname: resourcemanager
+    user: hadoop
+    volumes:
+      - ./config:/opt/hadoop/etc/hadoop:ro
+    ports:
+      - "8088:8088"
+    command:
+      - bash
+      - -c
+      - |
+        exec yarn resourcemanager
+
+  datanode1:
+    image: hadoop:3.5.0-java17
+    container_name: datanode1
+    hostname: datanode1
+    user: hadoop
+    volumes:
+      - ./config:/opt/hadoop/etc/hadoop:ro
+      - ./data/datanode1:/data/datanode
+    ports:
+      - "19864:9864"
+      - "18042:8042"
+    command:
+      - bash
+      - -c
+      - |
+        hdfs datanode &
+        exec yarn nodemanager
+
+  datanode2:
+    image: hadoop:3.5.0-java17
+    container_name: datanode2
+    hostname: datanode2
+    user: hadoop
+    volumes:
+      - ./config:/opt/hadoop/etc/hadoop:ro
+      - ./data/datanode2:/data/datanode
+    ports:
+      - "29864:9864"
+      - "28042:8042"
+    command:
+      - bash
+      - -c
+      - |
+        hdfs datanode &
+        exec yarn nodemanager
+
+  datanode3:
+    image: hadoop:3.5.0-java17
+    container_name: datanode3
+    hostname: datanode3
+    user: hadoop
+    volumes:
+      - ./config:/opt/hadoop/etc/hadoop:ro
+      - ./data/datanode3:/data/datanode
+    ports:
+      - "39864:9864"
+      - "38042:8042"
+    command:
+      - bash
+      - -c
+      - |
+        hdfs datanode &
+        exec yarn nodemanager
+
+  datanode4:
+    image: hadoop:3.5.0-java17
+    container_name: datanode4
+    hostname: datanode4
+    user: hadoop
+    volumes:
+      - ./config:/opt/hadoop/etc/hadoop:ro
+      - ./data/datanode4:/data/datanode
+    ports:
+      - "49864:9864"
+      - "48042:8042"
+    command:
+      - bash
+      - -c
+      - |
+        hdfs datanode &
+        exec yarn nodemanager
+  client:
+    image: hadoop:3.5.0-java17-pig
+    container_name: client
+    hostname: client
+    user: hadoop
+    volumes:
+      - ./config:/opt/hadoop/etc/hadoop:ro
+      - ./scripts:/home/hadoop/scripts
+    command:
+      - tail
+      - -f
+      - /dev/null
+  historyserver:
+    image: hadoop:3.5.0-java17
+    container_name: historyserver
+    hostname: historyserver
+    user: hadoop
+    volumes:
+      - ./config:/opt/hadoop/etc/hadoop:ro
+    ports:
+      - "19888:19888"
+    command:
+      - mapred
+      - historyserver

@@ -1,0 +1,29 @@
+SET job.name 'rabinerson_1';
+-- cargar una tupla por linia
+linias = LOAD '/user/hadoop/quijote/quijote.txt' AS (linia:chararray);
+-- limpieza: trnasformacion a minusculas y reemplazar lo que no sea una por un espacio
+limpias = FOREACH linias GENERATE REPLACE(LOWER(linia), '[^\\p{L}]+', ' ') AS linia;
+-- una tupla por palabra
+palabras = FOREACH limpias GENERATE FLATTEN(TOKENIZE(linia)) AS palabra:chararray;
+-- Filtro: empieza por vocal y tiene mas de 10 letras
+filtradas = FILTER palabras BY SIZE(palabra) > 10 AND palabra MATCHES '[aeiou\\u00e1\\u00e9\\u00ed\\u00f3\\u00fa].*';
+-- recuento por palabra
+grupos = GROUP filtradas BY palabra;
+recuento = FOREACH grupos GENERATE group AS palabra, COUNT(filtradas) AS ocurrencias;
+-- Oredenar de forma descendiente y en empate ordenar alfabeticamente
+ordenado = ORDER recuento BY ocurrencias DESC, palabra ASC;
+top10 = LIMIT ordenado 10;
+
+DUMP top10;
+/* Resultado:
+(entendimiento,56)
+(imaginaci?n,31)
+(especialmente,27)
+(experiencia,26)
+(ofrecimientos,15)
+(impertinente,14)
+(importancia,14)
+(encantamento,13)
+(atrevimiento,10)
+(instrumento,10)
+*/
