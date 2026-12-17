@@ -1,0 +1,139 @@
+REGISTER /opt/pig/lib/piggybank.jar;
+
+reservas = LOAD '/user/hadoop/hotels/hotel_bookings.csv'
+  USING org.apache.pig.piggybank.storage.CSVExcelStorage(',', 'NO_MULTILINE', 'UNIX', 'SKIP_INPUT_HEADER')
+  AS (hotel:chararray, is_canceled:int, lead_time:int, arrival_date_year:int,
+      arrival_date_month:chararray, arrival_date_week_number:int, arrival_date_day_of_month:int,
+      stays_in_weekend_nights:int, stays_in_week_nights:int, adults:int, children:int, babies:int,
+      meal:chararray, country:chararray, market_segment:chararray, distribution_channel:chararray,
+      is_repeated_guest:int, previous_cancellations:int, previous_bookings_not_canceled:int,
+      reserved_room_type:chararray, assigned_room_type:chararray, booking_changes:int,
+      deposit_type:chararray, agent:chararray, company:chararray, days_in_waiting_list:int,
+      customer_type:chararray, adr:double, required_car_parking_spaces:int,
+      total_of_special_requests:int, reservation_status:chararray, reservation_status_date:chararray);
+
+-- APARTAT 1: total de registros
+SET job.name 'rabinerson_2_1';
+tots = GROUP reservas ALL;
+a1 = FOREACH tots GENERATE COUNT_STAR(reservas);
+DUMP a1;
+/* RESULTAT: 119390 */
+
+-- APARTAT 2: total de personas
+SET job.name 'rabinerson_2_2';
+persones = FOREACH reservas GENERATE adults + (children IS NULL ? 0 : children) + babies AS total;
+grup_persones = GROUP persones ALL;
+a2 = FOREACH grup_persones GENERATE SUM(persones.total);
+DUMP a2;
+/* RESULTAT: 234988 */
+
+-- APARTAT 3: reservas de Resort Hotel
+SET job.name 'rabinerson_2_3';
+resort = FILTER reservas BY hotel == 'Resort Hotel';
+grup_resort = GROUP resort ALL;
+a3 = FOREACH grup_resort GENERATE COUNT(resort);
+DUMP a3;
+/* RESULTAT: 40060 */
+
+
+-- APARTAT 4: reservas canceladas
+SET job.name 'rabinerson_2_4';
+cancel = FILTER reservas BY is_canceled == 1;
+grup_cancel = GROUP cancel ALL;
+a4 = FOREACH grup_cancel GENERATE COUNT(cancel);
+DUMP a4;
+/* RESULTAT: 44224 */
+
+
+-- APARTAT 5: duración media de la estancia (noches)
+SET job.name 'rabinerson_2_5';
+estades = FOREACH reservas GENERATE stays_in_weekend_nights + stays_in_week_nights AS nits;
+grup_estades = GROUP estades ALL;
+a5 = FOREACH grup_estades GENERATE AVG(estades.nits);
+DUMP a5;
+/* RESULTAT: 3.4279001591423066 */
+
+
+-- APARTAT 6: precio medio diario por tipo de hotel (adr > 0)
+SET job.name 'rabinerson_2_6';
+adr_pos = FILTER reservas BY adr > 0;
+grup_adr = GROUP adr_pos BY hotel;
+a6 = FOREACH grup_adr GENERATE group AS hotel, AVG(adr_pos.adr) AS adr_mitja;
+DUMP a6;
+/* RESULTAT: (City Hotel,106.93278769104184)
+(Resort Hotel,96.7696331535561)
+ */
+
+SET job.name 'rabinerson_2_7';
+amb_pais = FILTER reservas BY country IS NOT NULL AND country != 'NULL';
+grup_pais = GROUP amb_pais BY country;
+per_pais = FOREACH grup_pais GENERATE group AS country, COUNT(amb_pais) AS n;
+ordre_pais = ORDER per_pais BY n DESC, country ASC;
+a7 = LIMIT ordre_pais 10;
+DUMP a7;
+/* RESULTAT: (PRT,48590)
+(GBR,12129)
+(FRA,10415)
+(ESP,8568)
+(DEU,7287)
+(ITA,3766)
+(IRL,3375)
+(BEL,2342)
+(BRA,2224)
+(NLD,2104)
+ */
+
+-- APARTAT 8: total y canceladas por tipo de hotel
+SET job.name 'rabinerson_2_8';
+grup_hotel = GROUP reservas BY hotel;
+a8 = FOREACH grup_hotel GENERATE group AS hotel,
+        COUNT(reservas) AS total,
+        SUM(reservas.is_canceled) AS cancel_lades;
+DUMP a8;
+/* RESULTAT: (City Hotel,79330,33102)
+(Resort Hotel,40060,11122) */
+
+-- APARTAT 9: antelación media por tipo de hotel, de mayor a menor
+SET job.name 'rabinerson_2_9';
+grup_lead = GROUP reservas BY hotel;
+lead = FOREACH grup_lead GENERATE group AS hotel, AVG(reservas.lead_time) AS lead_mitja;
+a9 = ORDER lead BY lead_mitja DESC;
+DUMP a9;
+/* RESULTAT: 
+(City Hotel,109.73572419009201)
+(Resort Hotel,92.67568647029456)
+ */
+
+
+-- APARTAT 10
+SET job.name 'rabinerson_2_10';
+rmf /user/hadoop/hotels/apartat10;
+esp = FILTER reservas BY is_canceled == 0
+        AND hotel == 'City Hotel'
+        AND country == 'ESP'
+        AND arrival_date_month == 'July'
+        AND arrival_date_year == 2015;
+a10 = FOREACH esp GENERATE arrival_date_month, arrival_date_year,
+        stays_in_weekend_nights, stays_in_week_nights,
+        adults, children, babies, adr;
+STORE a10 INTO '/user/hadoop/hotels/apartat10' USING PigStorage(',');
+/* RESULTAT: 
+July,2015,2,2,2,0,0,62.0
+July,2015,2,2,2,0,0,62.0
+July,2015,1,1,2,0,0,62.0
+July,2015,1,1,2,0,0,62.0
+July,2015,1,1,3,0,0,84.0
+July,2015,1,1,2,0,0,62.0
+July,2015,1,1,2,0,0,62.0
+July,2015,1,1,1,0,0,60.0
+July,2015,1,1,1,0,0,0.0
+July,2015,1,1,2,0,0,62.0
+July,2015,1,1,2,0,0,62.0
+July,2015,1,1,1,0,0,60.0
+July,2015,1,1,1,0,0,0.0
+July,2015,1,1,2,0,0,62.0
+July,2015,1,1,3,0,0,84.0
+July,2015,1,1,2,0,0,62.0
+July,2015,1,1,2,0,0,62.0
+July,2015,1,1,1,0,0,60.0
+ */

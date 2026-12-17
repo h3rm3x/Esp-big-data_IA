@@ -1,0 +1,11 @@
+# Aquest fitxer s'ha de substituir per l'exportació real: conda env export --from-history > environment.yml
+name: pinguins
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pandas
+  - scikit-learn
+  - seaborn
+  - flask
+  - requests

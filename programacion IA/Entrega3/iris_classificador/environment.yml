@@ -1,0 +1,11 @@
+name: pinguins
+channels:
+  - defaults
+dependencies:
+  - flask
+  - python=3.11
+  - seaborn
+  - scikit-learn
+  - pandas
+  - requests
+prefix: C:\Users\alanr\miniconda3\envs\pinguins
